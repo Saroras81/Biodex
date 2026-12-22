@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioDex - Αληθινό Pokédex</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #1f2937 0%, #0b0f19 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 12px;
+      display: block;
+    }
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 440px; margin: 0 auto; }
+    .pokedex-shell {
+      background: linear-gradient(145deg, #dc2626 0%, #991b1b 100%);
+      border: 4px solid #450a0a;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(69, 10, 10, 0.6);
+    }
+    .led-main {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #7dd3fc 0%, #0284c7 45%, #0369a1 100%);
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.75), inset 0 0 6px rgba(255, 255, 255, 0.8);
+      flex-shrink: 0;
+    }
+    .led-small-group { display: flex; gap: 6px; }
+    .led-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .led-red { background: #f87171; }
+    .led-yellow { background: #facc15; }
+    .led-green { background: #34d399; }
+    .version-badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fee2e2;
+      background: rgba(69, 10, 10, 0.6);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .pokedex-screen {
+      background: #0f172a;
+      border: 4px solid rgba(203, 213, 225, 0.9);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.8);
+      position: relative;
+      overflow: hidden;
+    }
+    .scanlines::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+    }
+    .title { font-size: 28px; font-weight: 800; color: #38bdf8; text-align: center; margin-bottom: 4px; }
+    .subtitle { font-size: 12px; color: #cbd5e1; text-align: center; margin-bottom: 18px; }
+    .panel {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+      text-align: left;
+    }
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .input:focus { border-color: #38bdf8; }
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .avatar-btn {
+      padding: 10px 0;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 2px solid #334155;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .avatar-btn.active {
+      background: rgba(14, 165, 233, 0.25);
+      border-color: #38bdf8;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: #0ea5e9; color: #020617; }
+    .btn-success { background: #10b981; color: #020617; }
+    .btn-dark { background: #334155; color: #f1f5f9; font-weight: 600; font-size: 12px; padding: 9px; margin-top: 8px; }
+    .btn-menu {
+      margin-left: auto;
+      background: rgba(69, 10, 10, 0.7);
+      color: #fee2e2;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      background: rgba(69, 10, 10, 0.5);
+      color: #fee2e2;
+    }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #7dd3fc;
+      border-color: rgba(14, 165, 233, 0.5);
+    }
+    .preview-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      background: #020617;
+      border: 1px solid #334155;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .preview-box video, .preview-box img { width: 100%; height: 100%; object-fit: cover; }
+    .placeholder { text-align: center; color: #94a3b8; font-size: 12px; padding: 16px; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 4px solid #38bdf8;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .ctrl-btn {
+      padding: 10px;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .error-box {
+      background: rgba(136, 19, 55, 0.9);
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      color: #fecdd3;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      margin-top: 10px;
+      word-break: break-word;
+    }
+    .result-card {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(14, 165, 233, 0.45);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+    .result-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .res-name { font-size: 16px; font-weight: 800; color: #fff; }
+    .res-sci { font-size: 12px; font-style: italic; color: #7dd3fc; }
+    .rarity-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .res-desc { font-size: 12px; color: #e2e8f0; line-height: 1.45; margin-bottom: 6px; }
+    .res-meta { font-size: 11px; color: #94a3b8; margin-bottom: 10px; }
+    .collection-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+    .entry-item {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .header-info { font-size: 14px; font-weight: 800; color: #fff; }
+    .header-sub { font-size: 11px; color: #fee2e2; opacity: 0.85; }
+  </style>
+</head>
+<body>
+
+  <!-- START MENU -->
+  <div id="startMenuOverlay" class="container">
+    <div class="pokedex-shell">
+      <div class="top-bar">
+        <div class="led-main"></div>
+        <div class="led-small-group">
+          <div class="led-dot led-red"></div>
+          <div class="led-dot led-yellow"></div>
+          <div class="led-dot led-green"></div>
+        </div>
+        <span class="version-badge">v1.0</span>
+      </div>
+
+      <div class="pokedex-screen scanlines">
+        <h1 class="title">BioDex</h1>
+        <p class="subtitle">Αληθινό Pokédex Φύσης • Αναγνώριση Φυτών &amp; Ζώων</p>
+
+        <div id="returningTrainerPanel" class="panel hidden">
+          <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; margin-bottom:6px;">Αποθηκευμένο Προφίλ</div>
+          <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px;">
+            <span id="returningAvatar" style="font-size:24px;">🧭</span>
+            <span id="returningName" style="font-size:18px; font-weight:700; color:#fff;">Ερευνητής</span>
+          </div>
+          <button id="continueGameBtn" type="button" class="btn btn-success">ΣΥΝΕΧΕΙΑ</button>
+          <button id="switchTrainerBtn" type="button" class="btn btn-dark">Αλλαγή Ερευνητή</button>
+        </div>
+
+        <div id="newTrainerPanel">
+          <label for="trainerNameInput" class="label">Όνομα Ερευνητή</label>
+          <input id="trainerNameInput" class="input" type="text" maxlength="24" placeholder="π.χ. Άλεξ" />
+
+          <span class="label">Επίλεξε Έμβλημα</span>
+          <div class="avatar-grid">
+            <button type="button" data-avatar="🧭" class="avatar-btn active">🧭</button>
+            <button type="button" data-avatar="🌿" class="avatar-btn">🌿</button>
+            <button type="button" data-avatar="🦊" class="avatar-btn">🦊</button>
+            <button type="button" data-avatar="🦅" class="avatar-btn">🦅</button>
+            <button type="button" data-avatar="🔬" class="avatar-btn">🔬</button>
+          </div>
+
+          <button id="startGameBtn" type="button" class="btn btn-primary">ΕΝΑΡΞΗ</button>
+        </div>
+
+        <p id="startErrorMsg" class="hidden" style="margin-top:10px; font-size:12px; color:#fb7185; text-align:center;"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainAppContainer" class="container hidden">
+    <div class="pokedex-shell">
+      <div class="top-bar">
+        <div class="led-main" style="width:38px; height:38px;"></div>
+        <div>
+          <div class="header-info"><span id="headerAvatar">🧭</span> <span id="headerTrainerName">Ερευνητής</span></div>
+          <div class="header-sub">Είδη στη συλλογή: <strong id="entryCountBadge">0</strong></div>
+        </div>
+        <button id="openMenuBtn" type="button" class="btn-menu">Μενού</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tabScanBtn" type="button" class="tab-btn active">📷 Σάρωση</button>
+        <button id="tabCollectionBtn" type="button" class="tab-btn">📚 Συλλογή</button>
+      </div>
+
+      <div class="pokedex-screen scanlines" style="min-height:320px;">
+        <!-- SCAN VIEW -->
+        <div id="scanView">
+          <div class="preview-box">
+            <video id="cameraVideo" autoplay playsinline class="hidden"></video>
+            <img id="previewImage" alt="Προεπισκόπηση" class="hidden" />
+            <div id="cameraPlaceholder" class="placeholder">
+              <div style="font-size:28px; margin-bottom:6px;">🌿</div>
+              Άνοιξε την κάμερα ή ανέβασε φωτογραφία φυτού / ζώου
+            </div>
+            <div id="scanningOverlay" class="overlay hidden">
+              <div class="spinner"></div>
+              <span>Ανάλυση δείγματος...</span>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button id="toggleCameraBtn" type="button" class="ctrl-btn">🎥 Κάμερα</button>
+            <label class="ctrl-btn">
+              📁 Φωτογραφία
+              <input id="fileInput" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <button id="captureBtn" type="button" class="btn btn-success hidden">📸 ΛΗΨΗ &amp; ΑΝΑΓΝΩΡΙΣΗ</button>
+
+          <div id="scanErrorBox" class="error-box hidden"></div>
+
+          <div id="resultCard" class="result-card hidden">
+            <div class="result-header">
+              <div>
+                <div id="resName" class="res-name"></div>
+                <div id="resScientific" class="res-sci"></div>
+              </div>
+              <span id="resRarity" class="rarity-badge"></span>
+            </div>
+            <p id="resDesc" class="res-desc"></p>
+            <div class="res-meta">
+              <strong style="color:#e2e8f0;">Κατηγορία:</strong> <span id="resCategory"></span> •
+              <strong style="color:#e2e8f0;">Βιότοπος:</strong> <span id="resHabitat"></span>
+            </div>
+            <div class="controls-row" style="margin-bottom:0;">
+              <button id="speakResultBtn" type="button" class="btn btn-primary" style="padding:9px;">🔊 Εκφώνηση</button>
+              <button id="saveEntryBtn" type="button" class="btn btn-success" style="padding:9px;">💾 Αποθήκευση</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLLECTION VIEW -->
+        <div id="collectionView" class="hidden">
+          <div id="emptyCollectionMsg" class="placeholder" style="padding:40px 10px;">
+            Η συλλογή σου είναι άδεια. Σκάναρε το πρώτο σου φυτό ή ζώο!
+          </div>
+          <div id="collectionList" class="collection-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="captureCanvas" class="hidden"></canvas>
+
+  <script>
+    window.addEventListener('error', function (ev) {
+      const box = document.getElementById('startErrorMsg') || document.getElementById('scanErrorBox');
+      if (box) {
+        box.textContent = 'Σφάλμα σελίδας: ' + (ev.message || 'Άγνωστο σφάλμα');
+        box.classList.remove('hidden');
+      }
+    });
+
+    (function () {
+      let trainerProfile = null;
+      let selectedAvatar = '🧭';
+      let entries = [];
+      let currentResult = null;
+      let mediaStream = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      const startMenuOverlay = $('startMenuOverlay');
+      const mainAppContainer = $('mainAppContainer');
+      const returningTrainerPanel = $('returningTrainerPanel');
+      const newTrainerPanel = $('newTrainerPanel');
+      const returningAvatar = $('returningAvatar');
+      const returningName = $('returningName');
+      const continueGameBtn = $('continueGameBtn');
+      const switchTrainerBtn = $('switchTrainerBtn');
+      const trainerNameInput = $('trainerNameInput');
+      const avatarButtons = document.querySelectorAll('.avatar-btn');
+      const startGameBtn = $('startGameBtn');
+      const startErrorMsg = $('startErrorMsg');
+
+      const headerAvatar = $('headerAvatar');
+      const headerTrainerName = $('headerTrainerName');
+      const entryCountBadge = $('entryCountBadge');
+      const openMenuBtn = $('openMenuBtn');
+
+      const tabScanBtn = $('tabScanBtn');
+      const tabCollectionBtn = $('tabCollectionBtn');
+      const scanView = $('scanView');
+      const collectionView = $('collectionView');
+
+      const cameraVideo = $('cameraVideo');
+      const previewImage = $('previewImage');
+      const cameraPlaceholder = $('cameraPlaceholder');
+      const scanningOverlay = $('scanningOverlay');
+      const toggleCameraBtn = $('toggleCameraBtn');
+      const fileInput = $('fileInput');
+      const captureBtn = $('captureBtn');
+      const captureCanvas = $('captureCanvas');
+      const scanErrorBox = $('scanErrorBox');
+
+      const resultCard = $('resultCard');
+      const resName = $('resName');
+      const resScientific = $('resScientific');
+      const resRarity = $('resRarity');
+      const resDesc = $('resDesc');
+      const resCategory = $('resCategory');
+      const resHabitat = $('resHabitat');
+      const speakResultBtn = $('speakResultBtn');
+      const saveEntryBtn = $('saveEntryBtn');
+
+      const emptyCollectionMsg = $('emptyCollectionMsg');
+      const collectionList = $('collectionList');
+
+      function safeGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function safeSet(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+      }
+
+      function speakText(text) {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'el-GR';
+          const voices = window.speechSynthesis.getVoices();
+          const gr = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('el'));
+          if (gr) u.voice = gr;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function renderCollection() {
+        entryCountBadge.textContent = entries.length;
+        if (entries.length === 0) {
+          emptyCollectionMsg.classList.remove('hidden');
+          collectionList.innerHTML = '';
+          return;
+        }
+        emptyCollectionMsg.classList.add('hidden');
+        collectionList.innerHTML = entries.map(item => `
+          <div class="entry-item">
+            <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:2px;">
+              <strong style="font-size:13px; color:#fff;">${item.name}</strong>
+              <span class="rarity-badge">${item.rarity}</span>
+            </div>
+            <div style="font-size:11px; font-style:italic; color:#94a3b8; margin-bottom:4px;">${item.scientificName} • ${item.date || ''}</div>
+            <div style="font-size:12px; color:#e2e8f0; line-height:1.35;">${item.description}</div>
+          </div>
+        `).join('');
+      }
+
+      function loadEntries() {
+        const saved = safeGet('biodex_entries');
+        entries = saved ? JSON.parse(saved) : [];
+        renderCollection();
+      }
+
+      function loadTrainerProfile() {
+        const saved = safeGet('biodex_trainer');
+        if (saved) {
+          trainerProfile = JSON.parse(saved);
+          returningAvatar.textContent = trainerProfile.avatar || '🧭';
+          returningName.textContent = trainerProfile.name || 'Ερευνητής';
+          returningTrainerPanel.classList.remove('hidden');
+          newTrainerPanel.classList.add('hidden');
+        } else {
+          returningTrainerPanel.classList.add('hidden');
+          newTrainerPanel.classList.remove('hidden');
+        }
+        startMenuOverlay.classList.remove('hidden');
+        mainAppContainer.classList.add('hidden');
+      }
+
+      function enterApp(profile) {
+        trainerProfile = profile;
+        headerAvatar.textContent = profile.avatar;
+        headerTrainerName.textContent = profile.name;
+        startMenuOverlay.classList.add('hidden');
+        mainAppContainer.classList.remove('hidden');
+      }
+
+      avatarButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedAvatar = btn.dataset.avatar;
+          avatarButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      startGameBtn.addEventListener('click', () => {
+        const name = trainerNameInput.value.trim();
+        if (!name) {
+          startErrorMsg.textContent = 'Παρακαλώ γράψε ένα όνομα ερευνητή.';
+          startErrorMsg.classList.remove('hidden');
+          return;
+        }
+        startErrorMsg.classList.add('hidden');
+        const profile = { name, avatar: selectedAvatar };
+        safeSet('biodex_trainer', JSON.stringify(profile));
+        enterApp(profile);
+      });
+
+      continueGameBtn.addEventListener('click', () => {
+        if (trainerProfile) enterApp(trainerProfile);
+      });
+
+      switchTrainerBtn.addEventListener('click', () => {
+        returningTrainerPanel.classList.add('hidden');
+        newTrainerPanel.classList.remove('hidden');
+      });
+
+      openMenuBtn.addEventListener('click', () => {
+        stopCamera();
+        loadTrainerProfile();
+      });
+
+      tabScanBtn.addEventListener('click', () => {
+        scanView.classList.remove('hidden');
+        collectionView.classList.add('hidden');
+        tabScanBtn.classList.add('active');
+        tabCollectionBtn.classList.remove('active');
+      });
+
+      tabCollectionBtn.addEventListener('click', () => {
+        stopCamera();
+        scanView.classList.add('hidden');
+        collectionView.classList.remove('hidden');
+        tabCollectionBtn.classList.add('active');
+        tabScanBtn.classList.remove('active');
+      });
+
+      function stopCamera() {
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(t => t.stop());
+          mediaStream = null;
+        }
+        cameraVideo.classList.add('hidden');
+        captureBtn.classList.add('hidden');
+        toggleCameraBtn.textContent = '🎥 Κάμερα';
+      }
+
+      toggleCameraBtn.addEventListener('click', async () => {
+        scanErrorBox.classList.add('hidden');
+        if (mediaStream) { stopCamera(); return; }
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          cameraVideo.srcObject = mediaStream;
+          cameraVideo.classList.remove('hidden');
+          previewImage.classList.add('hidden');
+          cameraPlaceholder.classList.add('hidden');
+          captureBtn.classList.remove('hidden');
+          toggleCameraBtn.textContent = '⏹ Κλείσιμο';
+        } catch (err) {
+          scanErrorBox.textContent = 'Δεν ήταν δυνατή η πρόσβαση στην κάμερα. Δοκίμασε να ανεβάσεις φωτογραφία.';
+          scanErrorBox.classList.remove('hidden');
+        }
+      });
+
+      captureBtn.addEventListener('click', () => {
+        if (!mediaStream) return;
+        captureCanvas.width = cameraVideo.videoWidth || 640;
+        captureCanvas.height = cameraVideo.videoHeight || 480;
+        captureCanvas.getContext('2d').drawImage(cameraVideo, 0, 0, captureCanvas.width, captureCanvas.height);
+        const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.85);
+        stopCamera();
+        previewImage.src = dataUrl;
+        previewImage.classList.remove('hidden');
+        cameraPlaceholder.classList.add('hidden');
+        analyzeImage(dataUrl.split(',')[1], 'image/jpeg');
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        stopCamera();
+        scanErrorBox.classList.add('hidden');
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          previewImage.src = dataUrl;
+          previewImage.classList.remove('hidden');
+          cameraPlaceholder.classList.add('hidden');
+          analyzeImage(dataUrl.split(',')[1], file.type || 'image/jpeg');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      async function analyzeImage(base64Data, mimeType) {
+        scanningOverlay.classList.remove('hidden');
+        resultCard.classList.add('hidden');
+        scanErrorBox.classList.add('hidden');
+
+        const prompt = `Αναγνώρισε το φυτό ή το ζώο σε αυτή τη φωτογραφία και απάντησε ΑΠΟΚΛΕΙΣΤΙΚΑ στα ελληνικά σε μορφή JSON:
+{
+  "name": "Κοινό όνομα",
+  "scientificName": "Επιστημονικό όνομα",
+  "category": "Φυτό ή Ζώο",
+  "rarity": "Common / Uncommon / Rare / Legendary",
+  "description": "Σύντομη περιγραφή σε στυλ Pokédex (2 προτάσεις).",
+  "habitat": "Πού συναντάται συνήθως"
+}`;
+
+        try {
+          const apiKey = "";
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: base64Data } }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+          currentResult = {
+            name: parsed.name || 'Άγνωστο είδος',
+            scientificName: parsed.scientificName || '-',
+            category: parsed.category || 'Οργανισμός',
+            rarity: parsed.rarity || 'Common',
+            description: parsed.description || 'Δεν βρέθηκε περιγραφή.',
+            habitat: parsed.habitat || 'Άγνωστος βιότοπος',
+            date: new Date().toLocaleDateString('el-GR')
+          };
+
+          resName.textContent = currentResult.name;
+          resScientific.textContent = currentResult.scientificName;
+          resRarity.textContent = currentResult.rarity;
+          resDesc.textContent = currentResult.description;
+          resCategory.textContent = currentResult.category;
+          resHabitat.textContent = currentResult.habitat;
+          resultCard.classList.remove('hidden');
+          speakText(`${currentResult.name}. ${currentResult.description}`);
+        } catch (err) {
+          scanErrorBox.textContent = `Σφάλμα αναγνώρισης: ${err.message}`;
+          scanErrorBox.classList.remove('hidden');
+        } finally {
+          scanningOverlay.classList.add('hidden');
+        }
+      }
+
+      speakResultBtn.addEventListener('click', () => {
+        if (currentResult) speakText(`${currentResult.name}. ${currentResult.description}`);
+      });
+
+      saveEntryBtn.addEventListener('click', () => {
+        if (!currentResult) return;
+        entries.unshift({ ...currentResult });
+        safeSet('biodex_entries', JSON.stringify(entries));
+        renderCollection();
+        saveEntryBtn.textContent = '✅ Αποθηκεύτηκε!';
+        setTimeout(() => { saveEntryBtn.textContent = '💾 Αποθήκευση'; }, 1500);
+      });
+
+      try { loadEntries(); } catch (e) { entries = []; renderCollection(); }
+      try { loadTrainerProfile(); } catch (e) {
+        startMenuOverlay.classList.remove('hidden');
+        mainAppContainer.classList.add('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>
